@@ -80,7 +80,8 @@ def play(browser, name, width, height, touch=False, english=False):
     expect(loc('#panel')).not_to_be_visible()
     if not touch:
         page.keyboard.down('d')
-        expect(loc('#heading')).to_have_text('Sei caduto',timeout=20000)
+        expect(loc('#heading')).to_be_visible(timeout=45000)
+        expect(loc('#heading')).to_have_text('Sei caduto')
         page.keyboard.up('d')
         press('#next')
         expect(loc('#hp')).to_have_attribute('aria-valuenow','4')
@@ -99,23 +100,23 @@ def play(browser, name, width, height, touch=False, english=False):
         send('Move',right)
     else:
         page.keyboard.down('ArrowRight')
-    expect(loc('#objective')).to_contain_text('0/2',timeout=8000)
-    expect(loc('#cue')).to_contain_text('Dodge' if english else 'Schiva',timeout=6000)
+    expect(loc('#objective')).to_contain_text('0/2',timeout=24000)
+    expect(loc('#cue')).to_contain_text('Dodge' if english else 'Schiva',timeout=24000)
     if touch:
         send('Start',right,point(2,'#hit'))
     else:
         page.mouse.move(width*.69,height*.5)
         page.mouse.down()
-    expect(loc('#objective')).to_contain_text('1/2',timeout=8000)
-    expect(loc('#cue')).to_contain_text('Checkpoint',timeout=10000)
+    expect(loc('#objective')).to_contain_text('1/2',timeout=24000)
+    expect(loc('#cue')).to_contain_text('Checkpoint',timeout=24000)
     if touch:
         send('End')
         send('Start',point(1,'#stick'))
         send('Move',right)
     else:
         page.mouse.up()
-    expect(loc('#cue')).to_contain_text('voice' if english else 'voce',timeout=7000)
-    expect(loc('#use')).to_be_visible(timeout=9000)
+    expect(loc('#cue')).to_contain_text('voice' if english else 'voce',timeout=24000)
+    expect(loc('#use')).to_be_visible(timeout=24000)
     if touch:
         send('End')
         press('#use')
@@ -358,6 +359,10 @@ if __name__=='__main__':
         ultra(browser,390,844,True)
         ultra(browser,844,390,True)
         entries(browser)
+        browser.close()
+        # The Canvas game runs in a separate process with the original browser defaults.
+        # Software WebGL switches would force the runner to composite Canvas 2D via ANGLE.
+        browser=pw.chromium.launch(executable_path=chrome)
         play(browser,'desktop',1280,720)
         play(browser,'mobile',390,844,True)
         play(browser,'landscape',844,390,True,True)

@@ -46,7 +46,7 @@ python3 tests/play.py _site
 python3 tests/play.py https://eidolon-game.github.io/eidolon-web/
 ~~~
 
-Il test locale avvia il proprio server sotto il prefisso di progetto. Il test pubblico verifica i byte della release attesa, inclusa la licenza, prima delle partite. Entrambi usano Chrome con SwiftShader nel processo di prova. L’emulazione touch usa due contatti tramite il protocollo del browser. Le misure di frequenza rappresentano le chiamate di animazione osservate durante il percorso, inclusa la ripresa dal checkpoint.
+Il test locale avvia il proprio server sotto il prefisso di progetto. Il test pubblico verifica i byte della release attesa, inclusa la licenza, prima delle partite. Entrambi usano Chrome. I test di Ultra usano SwiftShader e quelli di Basic un processo separato con le impostazioni standard. L’emulazione touch usa due contatti tramite il protocollo del browser. Le misure di frequenza rappresentano le chiamate di animazione osservate durante il percorso, inclusa la ripresa dal checkpoint.
 
 ## Distribuzione e diritti
 
