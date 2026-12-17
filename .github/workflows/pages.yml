@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Verify the approved bundle and stage only the HTML
+      - name: Verify the approved bundle and stage both Basic entry points
         run: |
           set -euo pipefail
           printf '%s\n' .github/workflows/pages.yml README.md index.html | diff -u - <(git ls-files)
@@ -35,9 +35,11 @@ jobs:
           for script in scripts:
               subprocess.run(['node', '--check'], input=script, text=True, check=True)
           PY
-          mkdir _site
+          mkdir -p _site/basic
           install -m 0644 index.html _site/index.html
-          test "$(find _site -mindepth 1 -printf '%y %P %n\n')" = 'f index.html 1'
+          install -m 0644 index.html _site/basic/index.html
+          echo "$HTML_SHA256  _site/basic/index.html" | sha256sum --check
+          printf '%s\n' basic/index.html index.html | diff -u - <(find _site -type f -printf '%P\n' | sort)
           echo "$HTML_SHA256  _site/index.html" | sha256sum --check
       - name: Upload only the reviewed site
         if: github.repository == 'eidolon-game/eidolon-web' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
@@ -104,7 +106,8 @@ jobs:
           import os, shutil
           from hashlib import sha256
           from playwright.sync_api import sync_playwright, expect
-          url = os.environ['URL']
+          root = os.environ['URL']
+          url = root + 'basic/'
 
           def play(browser, name, width, height, touch=False, english=False):
               errors, requests = [], []
@@ -205,6 +208,18 @@ jobs:
               chrome = shutil.which('google-chrome') or shutil.which('chromium')
               browser = pw.chromium.launch(executable_path=chrome)
               print('Chrome', browser.version, url)
+              for entry in [root, root + 'basic']:
+                  page=browser.new_page()
+                  response=page.goto(entry)
+                  assert response.status == 200 and page.url == (root if entry==root else url)
+                  assert sha256(response.body()).hexdigest()==os.environ['HTML_SHA256']
+                  expect(page.locator('#begin')).to_be_enabled()
+                  page.locator('#begin').click()
+                  expect(page.locator('#objective')).to_contain_text('Segui')
+                  page.keyboard.press('Escape')
+                  expect(page.locator('#heading')).to_have_text('Pausa')
+                  print('PASS entry',entry,'->',page.url,flush=True)
+                  page.close()
               play(browser, 'desktop', 1280, 720)
               play(browser, 'mobile', 390, 844, True)
               play(browser, 'landscape', 844, 390, True, True)
