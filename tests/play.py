@@ -153,7 +153,7 @@ def inside(page, *ids):
 
 def rendered(page):
     # Sample the middle of a screenshot, away from HTML labels, without reading game state.
-    frame=base64.b64encode(page.screenshot(type='png')).decode()
+    frame=base64.b64encode(page.screenshot(type='png',scale='css')).decode()
     colors=page.evaluate("""async frame=>{
         const image=new Image();image.src='data:image/png;base64,'+frame;await image.decode();
         const c=document.createElement('canvas');c.width=c.height=64;
@@ -167,7 +167,8 @@ def rendered(page):
     assert colors>25, f'Insufficient 3D detail ({colors} shades)'
 
 def ultra(browser,width,height,touch=False):
-    page = browser.new_page(viewport=dict(width=width,height=height),has_touch=touch,is_mobile=touch)
+    dpr=3 if touch and width<height else 1
+    page = browser.new_page(viewport=dict(width=width,height=height),has_touch=touch,is_mobile=touch,device_scale_factor=dpr)
     page.set_default_timeout(30000)
     errors,requests=[],[]
     page.on('pageerror',lambda e: (errors.append(str(e)),print(e,flush=True)))
@@ -189,7 +190,10 @@ def ultra(browser,width,height,touch=False):
         return [gl.getParameter(ext?ext.UNMASKED_RENDERER_WEBGL:gl.RENDERER),c.width,c.height]
     }""")
     assert info[1]>100 and info[2]>100
-    print('Ready',width,height,'%.2fs'%ready,info,flush=True)
+    if touch:
+        assert info[1]*info[2]<=311500
+        assert page.evaluate('devicePixelRatio')==dpr
+    print('Ready',width,height,'DPR',dpr,'%.2fs'%ready,info,flush=True)
     inside(page,'basic','begin','help','sound','quality')
     press('help')
     expect(loc('#heading')).to_have_text('Comandi')
@@ -282,6 +286,31 @@ def ultra(browser,width,height,touch=False):
     expected={root+key.removesuffix('index.html') for key in hashes if key.startswith('ultra/') and not key.endswith('.txt')}
     assert set(requests)==expected and not errors,(set(requests)^expected,errors)
     print(f'PASS Ultra {width}x{height} {"touch" if touch else "keyboard+mouse"} ready {ready:.2f}s, {fps:.1f} rAF/s. Pause, gate, combat, checkpoint, exit, ending, restart. {len(requests)} requests. 0 errors.',flush=True)
+    if not touch:
+        # Trigger real WebGL context loss during the next run, after earning a checkpoint.
+        walk()
+        expect(loc('#use')).to_contain_text('Scendi',timeout=60000)
+        stop()
+        use()
+        expect(loc('#notice')).to_contain_text('Checkpoint')
+        page.evaluate("""()=>{
+            const gl=document.querySelector('#view').getContext('webgl2');
+            const extension=gl.getExtension('WEBGL_lose_context');
+            if(!extension)throw Error('WEBGL_lose_context unavailable');
+            extension.loseContext();
+        }""")
+        expect(loc('#fallback')).to_be_visible()
+        expect(loc('#reason')).to_contain_text('ricominciare da capo')
+        expect(loc('#fallback .primary')).to_be_focused()
+        expect(loc('#hud')).to_be_hidden()
+        page.keyboard.press('Escape')
+        expect(loc('#panel')).to_be_hidden()
+        loc('#fallback .primary').click()
+        expect(page).to_have_url(url)
+        press('begin')
+        expect(loc('#objective')).to_contain_text('Segui')
+        assert not errors,errors
+        print('PASS WebGL context lost after checkpoint, suspension message, restart required, Basic playable',flush=True)
     page.close()
 
 def entries(browser):

@@ -171,6 +171,10 @@ export async function init(context,unavailable){
     else {keys.add(e.code);if(e.code==='Space')queued=true}
   });
   addEventListener('keyup',e=>keys.delete(e.code));
+  document.addEventListener('ultrastop',()=>{
+    mode='stopped';clear();
+    if(output)output.suspend().catch(()=>{});
+  },{once:true});
   addEventListener('blur',pause);addEventListener('resize',()=>{clear();resize()});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
   function collide(px,pz,target,radius){

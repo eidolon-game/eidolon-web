@@ -22,7 +22,7 @@ In Ultra guarda la creatura e attacca da vicino. Quando alza le zampe, spostati 
 
 ## Requisiti e accessibilità
 
-Usa un browser recente con JavaScript, Pointer Events e dialoghi HTML. Basic richiede Canvas 2D e WebP. Ultra richiede WebGL 2, moduli JavaScript e HTTP(S). Il tasto **Basic 2D** rimane disponibile durante il gioco. In caso di WebGL assente, perdita del contesto o errore di caricamento compare una schermata per scegliere Basic o riprovare.
+Usa un browser recente con JavaScript, Pointer Events e dialoghi HTML. Basic richiede Canvas 2D e WebP. Ultra richiede WebGL 2, moduli JavaScript e HTTP(S). Il tasto **Basic 2D** rimane disponibile durante il gioco. In caso di WebGL assente, perdita del contesto o errore di caricamento compare una schermata per scegliere Basic o riprovare. Se il contesto grafico si interrompe durante la partita, Ultra si ferma. Per tornare a giocare bisogna ricominciare. Il checkpoint in memoria non sopravvive al riavvio.
 
 L’audio sintetico è facoltativo. Le istruzioni, i dialoghi e gli avvisi di attacco sono visivi. Il movimento ridotto segue le preferenze del sistema e si regola da Comandi o Pausa. Riduce l’oscillazione della visuale e gli effetti ambientali. Il gioco richiede la vista e azioni a tempo. Mancano navigazione assistita per persone non vedenti, supporto controller e salvataggio persistente.
 
