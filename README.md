@@ -1,30 +1,57 @@
 # EIDOLON · Prima Discesa
 
-**Prototipo web** per un giocatore. Accompagna Kael nella sua prima missione per la Gilda. Segui le fiamme attraverso le Catacombe, affronta due Striscianti e trova la scala per Valdris.
+**Prototipo web** per un giocatore. È la prima missione di Kael Veyr per la Gilda dell’Egida. Ritrova la via per Valdris e scopri chi ti aspetta alla porta.
 
-[Gioca nel browser](https://eidolon-game.github.io/eidolon-web/)
+- [Basic · 2D](https://eidolon-game.github.io/eidolon-web/basic) — Attraversa le Catacombe e affronta due Striscianti. Italiano e inglese. Il menu iniziale permette di passare a Ultra.
+- [Ultra · 3D](https://eidolon-game.github.io/eidolon-web/ultra) — In prima persona, dalla strada di casa Veyr al varco. Scendi, sconfiggi lo Strisciante, entra nella luce azzurra e raggiungi la scala. Puoi esaminare la porta di casa e cercare l’unguento nello scrigno. Testi in italiano.
+- [Ingresso storico](https://eidolon-game.github.io/eidolon-web/) — Il documento 2D autonomo originale. Conserva gli stessi contenuti anche quando viene aperto come file locale.
+
+## Comandi
 
 | Azione | Tastiera e mouse | Touch |
 | --- | --- | --- |
 | Muoviti | WASD o frecce | Leva sinistra |
-| Attacca | Spazio o clic sinistro, anche tenuto | Colpisci |
+| Guarda intorno in Ultra | Trascina oppure ruota con J e L | Trascina sulla scena |
+| Colpisci | Tieni premuto Spazio o fai clic sinistro | Tieni premuto Colpisci |
 | Schiva | Maiusc, Q o clic destro | Schiva |
-| Interagisci | E | Pulsante contestuale |
+| Interagisci | E | Pulsante dorato |
 | Pausa e comandi | Esc | Pausa |
 | Riprendi dal checkpoint | R | Menu pausa |
 
-Italiano e inglese, sottotitoli, avvisi visivi e movimento ridotto. Audio sintetico facoltativo. I checkpoint durano fino a quando la pagina resta aperta. Il combattimento richiede la vista. Nessun supporto per controller.
+In Ultra guarda la creatura e attacca da vicino. Quando alza le zampe, spostati di lato o schiva. Dopo la luce, segui il rombo dorato verso la scala. Il menu di pausa permette anche di tornare al titolo. I progressi restano in memoria durante la partita. Ricaricare o cambiare versione ricomincia dal titolo.
 
-## Esecuzione locale
+## Requisiti e accessibilità
 
-Usa un browser moderno con Canvas 2D, WebP, Pointer Events e dialoghi HTML. Scarica `index.html` e aprilo nel browser. Se i file locali sono bloccati, copia il file in una cartella vuota, esegui da lì `python3 -m http.server 4173 --bind 127.0.0.1` e apri [la pagina locale](http://127.0.0.1:4173/). Tutte le risorse sono integrate nel file. Il gioco funziona senza backend, telemetria o servizi di terzi.
+Usa un browser recente con JavaScript, Pointer Events e dialoghi HTML. Basic richiede Canvas 2D e WebP. Ultra richiede WebGL 2, moduli JavaScript e HTTP(S). Il tasto **Basic 2D** rimane disponibile durante il gioco. In caso di WebGL assente, perdita del contesto o errore di caricamento compare una schermata per scegliere Basic o riprovare.
 
-## Distribuzione
+L’audio sintetico è facoltativo. Le istruzioni, i dialoghi e gli avvisi di attacco sono visivi. Il movimento ridotto segue le preferenze del sistema e si regola da Comandi o Pausa. Riduce l’oscillazione della visuale e gli effetti ambientali. Il gioco richiede la vista e azioni a tempo. Mancano navigazione assistita per persone non vedenti, supporto controller e salvataggio persistente.
 
-Questo repository contiene la versione autonoma già costruita. Il [workflow](.github/workflows/pages.yml) verifica l’elenco dei file, la sintassi JavaScript e il digest SHA-256. L’artefatto è una copia identica del solo HTML. Le pull request eseguono le verifiche. Per una pubblicazione seleziona **Actions → Prima Discesa → Run workflow → main**. Il test finale confronta il sito con il file approvato e completa la partita in Chrome su desktop e con touch emulato. La pubblicazione è separata dal test finale, quindi in caso di errore controlla entrambi gli esiti.
+Ultra parte in modalità Leggera sui dispositivi touch. Il tasto Alta o Leggera cambia la qualità nel menu iniziale. Il limite di rendering passa da circa 1,65 milioni di pixel a 310 mila in modalità Leggera e può scendere a 145 mila su dispositivi lenti. Se la risposta ai comandi resta lenta, usa Basic. Su telefono puoi ruotare lo schermo e riprendere il movimento dalla leva. Le prestazioni dipendono dal dispositivo e dal driver grafico.
 
-SHA-256 di `index.html` — `fd0f3c82815266924d65b6ac470063e690fdefedca23ec67541cdd8b51ab1836`
+## Esecuzione e verifiche
 
-## Diritti
+Servono Python 3.12 e Node.js per la verifica statica. Esegui i comandi dalla radice in un checkout pulito. La cartella di destinazione deve essere nuova.
 
-© 2026 titolari dei diritti di EIDOLON. Tutti i diritti riservati. Immagini originali create per l’estratto con OpenAI ImageGen. Personaggi, animazioni, effetti e audio generati nel codice. Nessun asset della build Unreal. Le dipendenze per i test e le azioni GitHub conservano le proprie licenze e restano fuori dal sito.
+~~~sh
+python3 build.py
+(cd _site && sha256sum --check ../SHA256SUMS)
+python3 -m http.server 4173 --bind 127.0.0.1 --directory _site
+~~~
+
+Apri [Basic locale](http://127.0.0.1:4173/basic/) o [Ultra locale](http://127.0.0.1:4173/ultra/). Il gioco funziona senza backend, account, telemetria o CDN. Per i test usa Chrome o Chromium installato e un ambiente Python isolato. I pacchetti binari dei test sono fissati per Linux x86-64.
+
+~~~sh
+python3 -m pip install --only-binary=:all: --require-hashes -r tests/requirements.txt
+python3 tests/play.py _site
+python3 tests/play.py https://eidolon-game.github.io/eidolon-web/
+~~~
+
+Il test locale avvia il proprio server sotto il prefisso di progetto. Il test pubblico verifica i byte della release attesa, inclusa la licenza, prima delle partite. Entrambi usano Chrome con SwiftShader nel processo di prova. L’emulazione touch usa due contatti tramite il protocollo del browser. Le misure di frequenza rappresentano le chiamate di animazione osservate durante il percorso, inclusa la ripresa dal checkpoint.
+
+## Distribuzione e diritti
+
+Il [workflow](.github/workflows/pages.yml) verifica le pull request. Solo **Actions → Prima Discesa → Run workflow → main** autorizza il job di pubblicazione. La build crea la radice intatta e una copia Basic con il solo collegamento nel menu, quindi aggiunge i 14 file Ultra ammessi. Il sito esclude test, strumenti e documenti di lavoro. Dopo ogni modifica controlla il diff di `python3 build.py --print` rispetto a [SHA256SUMS](SHA256SUMS) prima di aggiornare il manifesto. Il test sul sito pubblico è successivo al deploy. Vedi [handoff e ripristino](docs/handoff/web.md).
+
+© 2026 titolari dei diritti di EIDOLON. Tutti i diritti riservati per i contenuti originali. Immagini Basic realizzate per l’estratto con OpenAI ImageGen. Ultra usa geometrie, animazioni, shader, effetti e audio originali costruiti nel codice. Le mappe di altezza vengono da [tools/materials.py](tools/materials.py), con seme 115, NumPy 2.3.5 e SciPy 1.17.0. Il generatore è facoltativo e rimane fuori dal sito. Nessun asset della build Unreal.
+
+I moduli locali `three.module.min.js` e `three.core.min.js` provengono da `three@0.180.0` e conservano la [licenza MIT](ultra/three-license.txt). Gli strumenti di prova e le azioni GitHub mantengono le rispettive licenze e restano fuori dall’artefatto.

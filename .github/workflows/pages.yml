@@ -6,41 +6,27 @@ on:
 
 permissions: {}
 
-env:
-  HTML_SHA256: fd0f3c82815266924d65b6ac470063e690fdefedca23ec67541cdd8b51ab1836
-
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Verify the approved bundle and stage both Basic entry points
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install pinned browser test dependencies
+        run: 'python -m pip install --only-binary=:all: --require-hashes -r tests/requirements.txt'
+      - name: Assemble only reviewed files and check each digest
         run: |
-          set -euo pipefail
-          printf '%s\n' .github/workflows/pages.yml README.md index.html | diff -u - <(git ls-files)
-          test -f index.html && test ! -L index.html
-          echo "$HTML_SHA256  index.html" | sha256sum --check
-          python3 - <<'PY'
-          from pathlib import Path
-          import re, subprocess
-          html = Path('index.html').read_text()
-          assert 'Prototipo web' in html and html.count('data:image/webp;base64,') == 3
-          scripts = re.findall(r'<script>(.*?)</script>', html, re.S)
-          assert scripts
-          for script in scripts:
-              subprocess.run(['node', '--check'], input=script, text=True, check=True)
-          PY
-          mkdir -p _site/basic
-          install -m 0644 index.html _site/index.html
-          install -m 0644 index.html _site/basic/index.html
-          echo "$HTML_SHA256  _site/basic/index.html" | sha256sum --check
-          printf '%s\n' basic/index.html index.html | diff -u - <(find _site -type f -printf '%P\n' | sort)
-          echo "$HTML_SHA256  _site/index.html" | sha256sum --check
+          python build.py
+          (cd _site && sha256sum --check ../SHA256SUMS)
+      - name: Play Basic and Ultra on a project path before publishing
+        run: python tests/play.py _site
       - name: Upload only the reviewed site
         if: github.repository == 'eidolon-game/eidolon-web' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
@@ -65,174 +51,36 @@ jobs:
     outputs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Deploy the verified HTML
+      - name: Deploy the verified project site
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
   live-test:
     needs: publish
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
-    permissions: {}
+    timeout-minutes: 15
+    permissions:
+      contents: read
     env:
       URL: ${{ needs.publish.outputs.url }}
     steps:
-      - name: Confirm the exact public bytes
-        run: |
-          test "$URL" = 'https://eidolon-game.github.io/eidolon-web/'
-          for attempt in {1..18}; do
-            if curl -fsS --proto '=https' --max-time 12 "$URL" -o served.html &&
-               echo "$HTML_SHA256  served.html" | sha256sum --check; then
-              exit 0
-            fi
-            sleep 5
-          done
-          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      - name: Complete the public game with keyboard, mouse and emulated touch
+      - name: Install pinned browser test dependencies
+        run: 'python -m pip install --only-binary=:all: --require-hashes -r tests/requirements.txt'
+      - name: Check live bytes, redirects, gameplay, touch and fallback
         run: |
           set -euo pipefail
-          cat > requirements.txt <<'DEPS'
-          # Test runner only. CPython 3.12, Linux x86_64.
-          greenlet==3.5.6 --hash=sha256:975736b002ed080d124cf81a79cb7e05cb26d6b3f5c7a7b651c0fcce70353aa1
-          playwright==1.62.0 --hash=sha256:ba33bae6a13b3d9d354c751cb618af357d20fe1d57767cbcce52079bbef17ad3
-          pyee==13.0.1 --hash=sha256:af2f8fede4171ef667dfded53f96e2ed0d6e6bd7ee3bb46437f77e3b57689228
-          typing-extensions==4.16.0 --hash=sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8
-          DEPS
-          python -m pip install --only-binary=:all: --require-hashes -r requirements.txt
-          python - <<'PY' | tee played.log
-          import os, shutil
-          from hashlib import sha256
-          from playwright.sync_api import sync_playwright, expect
-          root = os.environ['URL']
-          url = root + 'basic/'
-
-          def play(browser, name, width, height, touch=False, english=False):
-              errors, requests = [], []
-              page = browser.new_page(viewport={'width': width, 'height': height},
-                                      has_touch=touch, is_mobile=touch, reduced_motion='reduce' if english else 'no-preference')
-              page.on('pageerror', lambda e: (errors.append(str(e)),print('Page error',e,flush=True)))
-              page.on('requestfailed', lambda r: errors.append(r.url[:120]))
-              page.on('request', lambda r: requests.append(r.url))
-              page.on('console', lambda m: errors.append(m.text[:160]) if m.type == 'error' else None)
-              resp = page.goto(url, timeout=30000)
-              assert resp and resp.status == 200 and page.url == url
-              assert sha256(resp.body()).hexdigest() == os.environ['HTML_SHA256']
-              assert page.locator('img').count() == 3
-              loc = page.locator
-              expect(loc('#begin')).to_be_enabled()
-              assert page.evaluate('Array.from(document.images).every(i=>i.complete && i.naturalWidth>0)')
-              assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
-              assert set(requests) == {page.url}, requests
-              def press(selector):
-                  item=loc(selector)
-                  (item.tap if touch else item.click)()
-              if english:
-                  press('#lang')
-              press('#help')
-              expect(loc('#reduced')).to_be_checked(checked=english)
-              press('#next')
-              if not touch:
-                  press('#audio')
-                  expect(loc('#audio')).to_have_attribute('aria-pressed', 'true')
-              press('#begin')
-              expect(loc('#objective')).to_contain_text('Follow' if english else 'Segui')
-              if touch:
-                  press('#pause')
-              else:
-                  page.keyboard.press('Escape')
-              expect(loc('#heading')).to_be_visible()
-              press('#next')
-              expect(loc('#panel')).not_to_be_visible()
-              if not touch:
-                  page.keyboard.down('d')
-                  expect(loc('#heading')).to_have_text('Sei caduto',timeout=20000)
-                  page.keyboard.up('d')
-                  press('#next')
-                  expect(loc('#hp')).to_have_attribute('aria-valuenow','4')
-                  page.mouse.click(width*.5,height*.5,button='right')
-                  expect(loc('#dodge')).to_have_class('circle wait')
-              if touch:
-                  cdp=page.context.new_cdp_session(page)
-                  def point(id, selector, offset=0):
-                      r=loc(selector).bounding_box()
-                      assert r and r['width']>=44 and r['height']>=44
-                      return dict(id=id,x=r['x']+r['width']/2+offset,y=r['y']+r['height']/2)
-                  def send(kind,*pts):
-                      cdp.send('Input.dispatchTouchEvent',dict(type='touch'+kind,touchPoints=list(pts)))
-                  send('Start',point(1,'#stick'))
-                  right=point(1,'#stick',39)
-                  send('Move',right)
-              else:
-                  page.keyboard.down('ArrowRight')
-              expect(loc('#objective')).to_contain_text('0/2',timeout=8000)
-              expect(loc('#cue')).to_contain_text('Dodge' if english else 'Schiva',timeout=6000)
-              if touch:
-                  send('Start',right,point(2,'#hit'))
-              else:
-                  page.mouse.move(width*.69,height*.5)
-                  page.mouse.down()
-              expect(loc('#objective')).to_contain_text('1/2',timeout=8000)
-              expect(loc('#cue')).to_contain_text('Checkpoint',timeout=10000)
-              if touch:
-                  send('End')
-                  send('Start',point(1,'#stick'))
-                  send('Move',right)
-              else:
-                  page.mouse.up()
-              expect(loc('#cue')).to_contain_text('voice' if english else 'voce',timeout=7000)
-              expect(loc('#use')).to_be_visible(timeout=9000)
-              if touch:
-                  send('End')
-                  press('#use')
-              else:
-                  page.keyboard.up('ArrowRight')
-                  page.keyboard.press('e')
-              expect(loc('#heading')).to_have_text('The dormitory' if english else 'Il dormitorio')
-              press('#next')
-              expect(loc('#heading')).to_have_text('The front door' if english else 'La porta di casa')
-              press('#next')
-              expect(loc('#heading')).to_have_text('End of excerpt' if english else 'Fine dell’estratto')
-              expect(loc('#story')).to_contain_text('Noah')
-              press('#next')
-              expect(loc('#objective')).to_contain_text('Follow' if english else 'Segui')
-              assert len(requests)==1 and not errors, (requests,errors)
-              print(f'PASS {name} {width}x{height} {"touch" if touch else "keyboard+mouse"} start, combat, gate, anomaly, exit, ending, restart. 3 images. 1 document. 0 errors.',flush=True)
-              page.close()
-
-
-
-          with sync_playwright() as pw:
-              chrome = shutil.which('google-chrome') or shutil.which('chromium')
-              browser = pw.chromium.launch(executable_path=chrome)
-              print('Chrome', browser.version, url)
-              for entry in [root, root + 'basic']:
-                  page=browser.new_page()
-                  response=page.goto(entry)
-                  assert response.status == 200 and page.url == (root if entry==root else url)
-                  assert sha256(response.body()).hexdigest()==os.environ['HTML_SHA256']
-                  expect(page.locator('#begin')).to_be_enabled()
-                  page.locator('#begin').click()
-                  expect(page.locator('#objective')).to_contain_text('Segui')
-                  page.keyboard.press('Escape')
-                  expect(page.locator('#heading')).to_have_text('Pausa')
-                  print('PASS entry',entry,'->',page.url,flush=True)
-                  page.close()
-              play(browser, 'desktop', 1280, 720)
-              play(browser, 'mobile', 390, 844, True)
-              play(browser, 'landscape', 844, 390, True, True)
-              browser.close()
-          PY
+          test "$URL" = 'https://eidolon-game.github.io/eidolon-web/'
+          python tests/play.py "$URL" | tee played.log
           {
-            echo "## EIDOLON · Prima Discesa"
+            echo '## EIDOLON · Prima Discesa'
             echo "$URL"
-            echo
             echo "Commit $GITHUB_SHA"
-            echo
-            echo "SHA-256 $HTML_SHA256"
-            echo
             echo '~~~'
             cat played.log
             echo '~~~'

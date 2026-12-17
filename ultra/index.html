@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1319">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>EIDOLON · Prima Discesa | Ultra 3D</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<canvas id="view" aria-label="Valdris e le Catacombe, visuale in prima persona"></canvas>
+<div id="veil"></div><div id="damage"></div>
+<header><span>Prototipo web <i>✦</i> Ultra 3D</span><a href="../basic/" id="basic">Basic 2D</a><button id="pause" aria-label="Pausa" hidden><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M3 2h4v14H3zm8 0h4v14h-4z"/></svg></button></header>
+<main id="title">
+<svg viewBox="0 0 150 110" aria-hidden="true">
+ <g fill="none" stroke="currentColor">
+ <circle cx="75" cy="53" r="35"/><circle cx="75" cy="53" r="40" opacity=".5" stroke-dasharray="1 4"/>
+ <path d="M75 2 93 51 75 108 57 51ZM75 2v106M14 51h122M30 40l21 18 24 41 24-41 21-18M60 29l-9 22 24 17 24-17-9-22"/>
+ <path fill="currentColor" d="m75 32 4 19-4 30-4-30zM6 51l8-3 5 3-5 3zM144 51l-8-3-5 3 5 3z"/>
+ </g>
+</svg>
+<h1>EIDOLON</h1><div class="sub">Beyond the Last Wall</div>
+<h2>Prima Discesa</h2>
+<p id="intro">Tra le case di Valdris, le lanterne della Gilda segnano la via dell’Abisso.</p>
+<button id="begin" class="primary" disabled>Preparo la scena…</button>
+<div class="row"><button id="help">Comandi</button><button id="quality">Grafica</button><button id="sound" aria-pressed="false">Audio off</button></div>
+</main>
+<section id="hud" hidden>
+<div id="life" aria-label="Salute" role="meter" aria-valuemin="0" aria-valuemax="4"><b></b><b></b><b></b><b></b></div>
+<div id="objective" role="status"></div><div id="marker" aria-hidden="true">◇</div>
+<div id="cross"></div><div id="boss" hidden>Strisciante<progress max="5" value="5"></progress></div>
+<div id="notice" role="status"></div><button id="use" class="primary" hidden></button>
+<div id="hints">WASD · Cammina　 Trascina · Guarda　 Spazio · Colpisci　 Maiusc · Schiva　 E · Interagisci</div>
+<div id="pad"><div id="stick"><div></div></div><button id="dodge">Schiva</button><button id="hit">Colpisci</button></div>
+</section>
+<dialog id="panel" aria-labelledby="heading">
+<div id="text" tabindex="0"><div class="sub" id="chapter"></div><h2 id="heading"></h2><p id="story"></p>
+<label id="motion"><input type="checkbox" id="reduced"> Movimento ridotto</label></div>
+<div><button id="next" class="primary"></button><button id="retry">Checkpoint</button><button id="quit">Titolo</button></div>
+</dialog>
+<section id="fallback" hidden><div class="sub">Eidolon · Ultra 3D</div><h2>La discesa continua in Basic</h2><p id="reason">Per Ultra occorrono WebGL 2 e un browser con accelerazione grafica disponibile.</p><a class="primary" href="../basic/">Gioca in Basic 2D</a><a href="./">Riprova Ultra</a></section>
+<noscript>Attiva JavaScript per giocare.</noscript>
+<script src="./entry.js"></script>
+</body></html>
