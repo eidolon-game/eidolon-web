@@ -129,6 +129,41 @@ noscript{position:absolute;padding:2em;background:#111}
   #story{font-size:16px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Keep the focused action on screen. Only the dialog text and options scroll. */
+dialog[open]{display:flex;flex-direction:column;overflow:hidden}
+#detail{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#detail:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#actions{flex:none}
+@media(max-height:680px),(max-width:420px){
+  dialog{padding:14px;max-height:94dvh;width:min(550px,95vw)}
+  #actions{padding-top:8px;border-top:1px solid #e6c28644}
+  #actions .flat{margin:4px 0 0}
+  #detail #overline{margin-bottom:4px;font-size:10px}
+  #detail h2{font-size:24px}
+  #detail #story{font-size:16px;line-height:1.35;margin:8px auto 12px}
+  #guide{font-size:14px;gap:5px;padding:10px 0;margin:10px 0}
+  #options label{margin-bottom:10px;min-height:32px}
+  #next{min-height:44px;min-width:min(240px,100%);padding:10px 14px}
+}
+@media(min-width:460px) and (max-height:540px) and (orientation:landscape){
+  #actions{display:flex;align-items:center;justify-content:center;gap:6px}
+  #actions .flat{margin:0}
+  #next{flex:1;min-width:0;max-width:240px}
+}
+/* Reserve separate columns for each hand and for the messages. */
+@media(max-width:335px),(max-width:589px) and (orientation:landscape){
+  :root{--pad:max(10px,env(safe-area-inset-left),env(safe-area-inset-right))}
+  #status{width:94px}
+  #stick{width:90px;height:90px}
+  #hit{width:72px;height:72px;bottom:calc(var(--base) + 14px)}
+  #dodge{right:calc(var(--pad) + 78px);width:62px;height:62px}
+}
+@media(max-width:589px) and (orientation:landscape){
+  #objective,.touch #cue,.touch #use{left:calc(var(--pad) + 102px);right:calc(var(--pad) + 152px);width:auto;max-width:none;min-width:0;transform:none}
+  #objective{font-size:15px}
+  .touch #cue,.touch #use{padding:8px 10px}
+}
 </style>
 </head>
 <body>
@@ -177,6 +212,7 @@ noscript{position:absolute;padding:2em;background:#111}
 </div>
 </section>
 <dialog id="panel" aria-labelledby="heading">
+<div id="detail" tabindex="0" role="region" aria-labelledby="heading">
 <div id="overline"></div>
 <h2 id="heading"></h2>
 <p id="story"></p>
@@ -184,9 +220,12 @@ noscript{position:absolute;padding:2em;background:#111}
 <dl id="guide"></dl>
 <label><input type="checkbox" id="reduced"><span data-t="reduced">Movimento ridotto</span></label>
 </div>
+</div>
+<div id="actions">
 <button id="next" class="primary"></button>
 <button id="retry" class="flat" data-t="retry">Dal checkpoint</button>
 <button id="quit" class="flat" data-t="quit">Titolo</button>
+</div>
 </dialog>
 <noscript>Attiva JavaScript per giocare a EIDOLON.</noscript>
 <script>'use strict';
@@ -780,7 +819,7 @@ function show() {
   $('retry').hidden=mode!=='pause';$('quit').hidden=!['dead','pause','end'].includes(mode);
   $('next').textContent=tr(next);
   if(!panel.open)panel.showModal();
-  $('next').focus({preventScroll:true});panel.scrollTop=0;
+  $('next').focus({preventScroll:true});$('detail').scrollTop=0;
 }
 function mode(name){world.mode=name;show()}
 function start(retry=false){sparks=[];world.start(retry);show()}

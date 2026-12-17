@@ -23,7 +23,7 @@ Usa un browser moderno con Canvas 2D, WebP, Pointer Events e dialoghi HTML. Scar
 
 Questo repository contiene la versione autonoma già costruita. Il [workflow](.github/workflows/pages.yml) verifica l’elenco dei file, la sintassi JavaScript e il digest SHA-256. L’artefatto è una copia identica del solo HTML. Le pull request eseguono le verifiche. Per una pubblicazione seleziona **Actions → Prima Discesa → Run workflow → main**. Il test finale confronta il sito con il file approvato e completa la partita in Chrome su desktop e con touch emulato. La pubblicazione è separata dal test finale, quindi in caso di errore controlla entrambi gli esiti.
 
-SHA-256 di `index.html` — `72c18862a7fa5b24ab039decb51623be0a0d0efde28ba30737f36ab5591801de`
+SHA-256 di `index.html` — `fd0f3c82815266924d65b6ac470063e690fdefedca23ec67541cdd8b51ab1836`
 
 ## Diritti
 

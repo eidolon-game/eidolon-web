@@ -7,7 +7,7 @@ on:
 permissions: {}
 
 env:
-  HTML_SHA256: 72c18862a7fa5b24ab039decb51623be0a0d0efde28ba30737f36ab5591801de
+  HTML_SHA256: fd0f3c82815266924d65b6ac470063e690fdefedca23ec67541cdd8b51ab1836
 
 jobs:
   verify:
