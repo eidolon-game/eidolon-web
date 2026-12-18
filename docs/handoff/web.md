@@ -30,3 +30,21 @@ Aggiunta la simulazione `WEBGL_lose_context` dopo il checkpoint delle Catacombe.
 ## Verifica prima del deploy
 
 La [prima esecuzione](https://github.com/eidolon-game/eidolon-web/actions/runs/50133185070) ha terminato tutte le partite Ultra, inclusa la perdita di contesto. Si è fermata durante il combattimento di Basic, prima del caricamento dell’artefatto. Il test attendeva la sconfitta entro 20 secondi mentre il combattimento era ancora in corso. Ora Basic gira in un processo Chrome separato con i parametri standard già usati per la versione stabile. L’attesa tiene conto dei tempi del runner e verifica sia la visibilità sia il titolo della sconfitta. Nessuna modifica ai file del sito o al manifesto.
+
+## Verifica della release pubblica · 18 dicembre 2026
+
+Codex Web ha ricontrollato [Basic 2D](https://eidolon-game.github.io/eidolon-web/basic/) e [Ultra 3D](https://eidolon-game.github.io/eidolon-web/ultra/) sul [commit `b1023cb4aca90becee1352db19318e8d9bce067c`](https://github.com/eidolon-game/eidolon-web/commit/b1023cb4aca90becee1352db19318e8d9bce067c). Resta attivo il [deploy Pages 8642692948](https://github.com/eidolon-game/eidolon-web/actions/runs/50133937659/job/154590263796) del 17 dicembre. Il ramo di lavoro è `feature/first-descent-3d`. Questa verifica interessa soltanto il verbale in `docs/handoff/web.md`, escluso dall’artefatto Pages.
+
+Per il controllo pubblico è stato rieseguito soltanto il [job live-test, tentativo 2](https://github.com/eidolon-game/eidolon-web/actions/runs/50133937659/job/155019127761). Il runner GitHub ha aperto gli indirizzi reali perché la rete locale blocca github.io. Sono stati confrontati tutti i 16 digest con [SHA256SUMS](../../SHA256SUMS) e controllati radice, redirect senza slash e collegamenti reciproci.
+
+| Prova pubblica in Chrome 158 | Basic | Ultra |
+| --- | --- | --- |
+| 1280 × 720, tastiera e mouse | Finale e riavvio | Finale e riavvio |
+| 390 × 844, touch emulato | Finale e riavvio | Finale e riavvio con densità 3× |
+| 844 × 390, touch emulato | Finale e riavvio | Finale e riavvio |
+
+Le sei partite si sono concluse senza errori o richieste estranee. Verificano movimento, pausa e ripresa, combattimento, checkpoint e interazione finale. Ultra riprende anche dal checkpoint dopo lo scontro. In assenza di WebGL e dopo la perdita simulata del contesto a partita avviata, il collegamento apre Basic e permette di giocare. Dopo la perdita del contesto occorre ricominciare.
+
+Una prova supplementare su Chromium 156 locale, con la stessa build verificata, ha attivato il ripristino in Basic dopo il secondo nemico. Con R su desktop e dal menu Pausa in entrambi gli orientamenti touch, la salute è tornata a 4 e il cancello è rimasto aperto. Tutte e tre le partite sono proseguite fino al finale e al riavvio. Touch emulato e SwiftShader verificano il comportamento funzionale. Restano da misurare prestazioni su dispositivi fisici e compatibilità di Ultra con Safari.
+
+Nessun difetto riprodotto e nessuna nuova pubblicazione. Per recuperare questa versione con entrambi i giochi usare il contenuto verificato di `b1023cb`. Se si deve ritirare Ultra, la base con Basic e radice è `7849bb8debb80c0ddc45eae5cefd2dbdb07551a1`. Il riferimento per la sola radice storica resta `c0d0359971555883ff21614977e101fdbe1686b7`. Prima di ogni ripristino ricontrollare main e conservare gli aggiornamenti indipendenti. Rieseguire i test del contenuto da ripristinare prima di un eventuale deploy manuale.
